@@ -1,35 +1,42 @@
 package pl.leki.zapas;
 
-/** Jeden lek i całe liczenie. Bez zależności od Androida, żeby dało się testować. */
+import java.util.ArrayList;
+
+/** Jeden lek. Bez zależności od Androida, żeby dało się testować. */
 public class Med {
+    public static class Dose {
+        public int slot;     // stały numer pory, nie zmienia się przy edycji godziny
+        public int minute;   // minuty od północy
+        public double qty;
+        public Dose(int slot, int minute, double qty) { this.slot = slot; this.minute = minute; this.qty = qty; }
+    }
+
+    public int id;
     public String name = "";
-    public double dose = 1;      // sztuk na jeden dzień z dawką
-    public int interval = 1;     // co ile dni; 0 = doraźnie
+    public int interval = 1;   // co ile dni; 0 = doraźnie
     public int perPack = 28;
-    public double stock = 0;     // wszystkie sztuki (nieotwarte + otwarte)
-    public long next = 0;        // dzień następnej dawki, jeszcze nieodjętej
-    public int alert = 7;        // próg: dni, a dla doraźnych sztuki
+    public double stock = 0;
+    public int alert = 7;      // próg: dni, a dla doraźnych sztuki
+    public int color = 0;
+    public long start = 0;     // od kiedy brany
+    public long first = 0;     // dzień dawki, od którego liczy się co ile dni
+    public long end = 0;       // ostatni dzień, tylko dla archiwum
+    public boolean archived = false;
+    public boolean remind = false;
+    public long rolled = 0;    // dni wcześniejsze są już rozliczone
+    public final ArrayList<Dose> doses = new ArrayList<Dose>();
 
-    /** Odejmuje dawki z dni, które już minęły. */
-    public void roll(long today) {
-        if (interval <= 0 || next >= today) return;
-        long passed = (today - 1 - next) / interval + 1;
-        stock = Math.max(0, stock - passed * dose);
-        next += passed * interval;
+    public boolean due(long day) {
+        if (interval <= 0 || day < start || day < first) return false;
+        if (archived && day > end) return false;
+        return (day - first) % interval == 0;
     }
 
-    /** Pierwszy dzień, na który zabraknie pełnej dawki. */
-    public long runOut() {
-        long doses = (long) Math.floor(stock / dose + 1e-9);
-        return next + doses * interval;
+    public double perDay() {
+        double s = 0;
+        for (Dose d : doses) s += d.qty;
+        return s;
     }
 
-    public long daysLeft(long today) {
-        return Math.max(0, runOut() - today);
-    }
-
-    public boolean low(long today) {
-        if (interval <= 0) return stock <= alert;
-        return daysLeft(today) <= alert;
-    }
+    public boolean planned(long today) { return !archived && start > today; }
 }

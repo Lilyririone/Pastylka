@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
-    <item name="android:colorAccent">@color/accent</item>
-    <item name="android:windowBackground">@color/bg</item>
-    <item name="android:statusBarColor">@color/bg</item>
-    <item name="android:navigationBarColor">@color/bg</item>
-    <item name="android:windowLightStatusBar">true</item>
+  <style name="T0" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a0</item>
+  </style>
+  <style name="T1" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a1</item>
+  </style>
+  <style name="T2" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a2</item>
+  </style>
+  <style name="T3" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a3</item>
+  </style>
+  <style name="T4" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a4</item>
+  </style>
+  <style name="T5" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">@color/a5</item>
   </style>
 </resources>
