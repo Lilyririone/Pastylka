@@ -18,7 +18,7 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 
 ## Instalacja
 
-Pobierz `ZapasLekow.apk` z zakładki **Releases** i otwórz na telefonie (Android 8 lub nowszy).
+Pobierz `Pastylka.apk` z zakładki **Releases** i otwórz na telefonie (Android 8 lub nowszy).
 
 ## O projekcie
 
