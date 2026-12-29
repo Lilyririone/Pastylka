@@ -20,9 +20,11 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 
 Pobierz `ZapasLekow.apk` z zakładki **Releases** i otwórz na telefonie (Android 8 lub nowszy).
 
-## Twórcy
+## Ważne
 
-Lilyririone & Claude
+Zrobione z pomocą Claude (Anthropic) 🤖
+
+Czcionka Comic Relief na licencji SIL OFL (assets/ComicRelief-LICENSE.txt).
 
 ## Uwaga
 
