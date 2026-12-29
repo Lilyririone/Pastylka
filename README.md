@@ -1,4 +1,4 @@
-# Zapas leków
+![Zapas leków](screenshots/baner.png)
 
 Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, zanim się skończą.
 
@@ -15,22 +15,6 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 - 6 motywów, tryb jasny i ciemny + [OLED], wybór czcionki
 - kopia zapasowa do pliku
 - dane zostają na telefonie
-
-## Screeny
-
-<p align="center">
-  <img src="screenshots/v1.2.0%20dzi%C5%9B.png" width="250" alt="Dziś">
-  &nbsp;&nbsp;
-  <img src="screenshots/v1.2.0%20kalendarz.png" width="250" alt="Kalendarz">
-  &nbsp;&nbsp;
-  <img src="screenshots/v1.2.0%20leki.png" width="250" alt="Leki">
-</p>
-
-<p align="center">
-  <img src="screenshots/v1.2.0%20o%C5%9B%20lek%C3%B3w.png" width="250" alt="Oś zapasu">
-  &nbsp;&nbsp;
-  <img src="screenshots/v1.2.0%20ustawienia.png" width="250" alt="Ustawienia">
-</p>
 
 ## Instalacja
 
