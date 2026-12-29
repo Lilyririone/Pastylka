@@ -4,13 +4,17 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.DialogInterface;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
-import android.view.View;
+import android.view.*;
 import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -23,7 +27,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView scroll = new ScrollView(this);
-        list = column(16);
+        list = column(20);
         scroll.addView(list);
         setContentView(scroll);
         Alerts.createChannel(this);
@@ -103,14 +107,82 @@ public class MainActivity extends Activity {
         refresh();
     }
 
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        int mode = Store.prefs(base).getInt("theme", 0); // 0 system, 1 jasny, 2 ciemny
+        if (mode != 0) {
+            Configuration c = new Configuration();
+            c.uiMode = mode == 2 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
+            applyOverrideConfiguration(c);
+        }
+    }
+
+    private int color(int id) {
+        return getResources().getColor(id, getTheme());
+    }
+
+    private GradientDrawable shape(int colorId, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color(colorId));
+        g.setCornerRadius(dp(radius));
+        return g;
+    }
+
+    private TextView label(LinearLayout parent, String s, int size, int colorId, boolean bold) {
+        TextView t = text(parent, s, size);
+        t.setTextColor(color(colorId));
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
+    private TextView chip(ViewGroup parent, String s, int fg, int bg, ViewGroup.LayoutParams lp, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(14);
+        t.setTextColor(color(fg));
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(14), dp(9), dp(14), dp(9));
+        t.setBackground(l == null ? shape(bg, 99)
+                : new RippleDrawable(ColorStateList.valueOf(0x33888888), shape(bg, 99), null));
+        if (l != null) {
+            t.setMinHeight(dp(48));
+            t.setOnClickListener(l);
+        }
+        parent.addView(t, lp);
+        return t;
+    }
+
+    private LinearLayout.LayoutParams params(int w, int h, int weight, int left, int top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h, weight);
+        lp.leftMargin = dp(left);
+        lp.topMargin = dp(top);
+        return lp;
+    }
+
+    private LinearLayout row(LinearLayout parent, int top) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(r, params(-1, -2, 0, 0, top));
+        return r;
+    }
+
     private void refresh() {
         list.removeAllViews();
         long today = Store.today();
-        button(list, "+ Dodaj lek", new View.OnClickListener() {
-            public void onClick(View v) { edit(null); }
-        });
+        int low = 0;
+        for (Med m : meds) if (m.low(today)) low++;
+
+        label(list, "Zapas leków", 30, R.color.text, true);
+        label(list, meds.isEmpty() ? "Dodaj pierwszy lek" : low == 0 ? "Wszystko pod kontrolą ✨" : "Do uzupełnienia: " + low,
+                15, low == 0 ? R.color.muted : R.color.bad, false);
+
         final int hour = Store.prefs(this).getInt("hour", 10), minute = Store.prefs(this).getInt("minute", 0);
-        button(list, String.format(Locale.US, "Powiadomienia o %02d:%02d", hour, minute), new View.OnClickListener() {
+        final int theme = Store.prefs(this).getInt("theme", 0);
+        LinearLayout settings = row(list, 14);
+        chip(settings, String.format(Locale.US, "🔔 %02d:%02d", hour, minute), R.color.text, R.color.card,
+                params(-2, -2, 0, 0, 0), new View.OnClickListener() {
             public void onClick(View v) {
                 new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
                     public void onTimeSet(TimePicker p, int h, int m) {
@@ -121,50 +193,83 @@ public class MainActivity extends Activity {
                 }, hour, minute, true).show();
             }
         });
-        if (meds.isEmpty()) text(list, "\nNie masz jeszcze żadnych leków.", 16);
+        final String[] themes = {"Jak w telefonie", "Jasny", "Ciemny"};
+        chip(settings, "🎨 " + themes[theme], R.color.text, R.color.card,
+                params(-2, -2, 0, 8, 0), new View.OnClickListener() {
+            public void onClick(View v) {
+                new AlertDialog.Builder(MainActivity.this).setTitle("Motyw")
+                        .setSingleChoiceItems(themes, theme, new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) {
+                                Store.prefs(MainActivity.this).edit().putInt("theme", w).apply();
+                                d.dismiss();
+                                recreate();
+                            }
+                        }).show();
+            }
+        });
+
         for (final Med m : meds) card(m, today);
+
+        chip(list, "+ Dodaj lek", R.color.on_accent, R.color.accent, params(-1, -2, 0, 0, 18), new View.OnClickListener() {
+            public void onClick(View v) { edit(null); }
+        });
     }
 
     private void card(final Med m, long today) {
-        LinearLayout c = column(12);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(12));
-        bg.setColor(Color.parseColor(m.low(today) ? "#FFDAD6" : "#E8F2F0"));
-        c.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(12);
-        list.addView(c, lp);
+        boolean low = m.low(today);
+        LinearLayout c = column(18);
+        c.setBackground(shape(R.color.card, 22));
+        c.setElevation(dp(2));
+        list.addView(c, params(-1, -2, 0, 0, 14));
 
-        text(c, m.name, 20).setTextColor(Color.BLACK);
-        long packs = (long) (m.stock / m.perPack);
-        text(c, "Zostało: " + num(m.stock) + " szt. (" + packs + " × " + m.perPack + " + " + num(m.stock - packs * m.perPack) + ")", 15);
-        if (m.interval <= 0) {
-            text(c, "Doraźnie" + (m.low(today) ? " • MAŁO" : ""), 15);
-        } else {
-            String how = m.interval == 1 ? "codziennie" : "co " + m.interval + " dni";
-            text(c, num(m.dose) + " szt. " + how, 15);
-            text(c, "Na " + m.daysLeft(today) + " dni, brakuje od " + date(m.runOut()) + (m.low(today) ? " • MAŁO" : ""), 15);
+        LinearLayout head = row(c, 0);
+        LinearLayout title = column(0);
+        head.addView(title, params(0, -2, 1, 0, 0));
+        label(title, m.name, 20, R.color.text, true);
+        label(title, m.interval <= 0 ? "doraźnie" : num(m.dose) + " szt. " + (m.interval == 1 ? "codziennie" : "co " + m.interval + " dni"),
+                14, R.color.muted, false);
+        chip(head, m.interval <= 0 ? num(m.stock) + " szt." : m.daysLeft(today) + " dni",
+                low ? R.color.bad : R.color.ok, low ? R.color.bad_bg : R.color.ok_bg, params(-2, -2, 0, 10, 0), null);
+
+        if (m.interval > 0) {
+            ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(30); // pełny pasek = miesiąc lub więcej
+            bar.setProgress((int) Math.min(30, m.daysLeft(today)));
+            bar.setProgressTintList(ColorStateList.valueOf(color(low ? R.color.bad : R.color.accent)));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(color(R.color.track)));
+            c.addView(bar, params(-1, dp(8), 0, 0, 14));
         }
 
-        LinearLayout row = new LinearLayout(this);
-        c.addView(row);
-        button(row, "Kupione", new View.OnClickListener() {
+        long packs = (long) (m.stock / m.perPack);
+        label(c, num(m.stock) + " szt.  •  " + packs + " × " + m.perPack + " + " + num(m.stock - packs * m.perPack), 14, R.color.text, false)
+                .setPadding(0, dp(10), 0, 0);
+        if (m.interval > 0) label(c, "Zabraknie " + date(m.runOut()), 13, low ? R.color.bad : R.color.muted, false);
+
+        LinearLayout actions = row(c, 12);
+        chip(actions, "+ Kupione", R.color.accent, R.color.tonal, params(0, -2, 1, 0, 0), new View.OnClickListener() {
             public void onClick(View v) { bought(m); }
         });
-        button(row, m.interval <= 0 ? "Zużyte" : "Stan", new View.OnClickListener() {
-            public void onClick(View v) { if (m.interval <= 0) used(m); else edit(m); }
+        if (m.interval <= 0) chip(actions, "− Zużyte", R.color.accent, R.color.tonal, params(0, -2, 1, 8, 0), new View.OnClickListener() {
+            public void onClick(View v) { used(m); }
         });
-        button(row, "Edytuj", new View.OnClickListener() {
-            public void onClick(View v) { edit(m); }
-        });
-        button(row, "Usuń", new View.OnClickListener() {
+        chip(actions, "⋯", R.color.accent, R.color.tonal, params(dp(56), -2, 0, 8, 0), new View.OnClickListener() {
             public void onClick(View v) {
-                new AlertDialog.Builder(MainActivity.this).setTitle("Usunąć „" + m.name + "”?")
-                        .setPositiveButton("Usuń", new DialogInterface.OnClickListener() {
-                            public void onClick(DialogInterface d, int w) { meds.remove(m); changed(); }
-                        }).setNegativeButton("Anuluj", null).show();
+                new AlertDialog.Builder(MainActivity.this).setTitle(m.name)
+                        .setItems(new String[]{"Edytuj / popraw stan", "Usuń"}, new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int which) {
+                                if (which == 0) edit(m);
+                                else confirmDelete(m);
+                            }
+                        }).show();
             }
         });
+    }
+
+    private void confirmDelete(final Med m) {
+        new AlertDialog.Builder(this).setTitle("Usunąć „" + m.name + "”?")
+                .setPositiveButton("Usuń", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) { meds.remove(m); changed(); }
+                }).setNegativeButton("Anuluj", null).show();
     }
 
     private interface Action { void run(); }
