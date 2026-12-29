@@ -1,5 +1,25 @@
-# Zapas leków
+# Zapas leków 💊
 
-Kalkulator zapasu leków na Androida 8+. Dane tylko na telefonie.
+Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, zanim się skończą.
 
-Budowanie: `sh build.sh` (pakiety w nagłówku skryptu). Aktualizacje muszą być podpisane tym samym `leki.keystore`;
+## Funkcje
+
+- zapas z zamkniętych i otwartych opakowań
+- branie codziennie, co kilka dni albo doraźnie
+- data, od której zabraknie
+- powiadomienia z progiem ustawianym dla każdego leku
+- przycisk "Kupione" do szybkiego dodawania opakowań
+- jasny i ciemny motyw
+- dane zostają tylko na telefonie
+
+## Screeny
+
+<img src="screenshots/jasny.png" width="300"> <img src="screenshots/ciemny.png" width="300">
+
+## Instalacja
+
+Pobierz `ZapasLekow.apk` z zakładki **Releases** i otwórz na telefonie (Android 8 lub nowszy).
+
+## Uwaga
+
+Apka tylko liczy zapas. Nie zastępuje zaleceń lekarza ani farmaceuty.
