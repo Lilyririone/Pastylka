@@ -14,7 +14,15 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 
 ## Screeny
 
-<img src="screenshots/v1.1.0 light.png" width="300"> <img src="screenshots/v1.1.0 dark.png" width="300">
+<h2 align="center">Screeny</h2>
+
+<p align="center">
+  <img src="screenshots/v1.2.0%20leki.png" width="125" alt="Leki">
+  <img src="screenshots/v1.2.0%20kalendarz.png" width="145" alt="Kalendarz">
+  <img src="screenshots/v1.2.0%20dzi%C5%9B.png" width="170" alt="Dziś">
+  <img src="screenshots/v1.2.0%20o%C5%9B%20lek%C3%B3w.png" width="145" alt="Oś zapasu">
+  <img src="screenshots/v1.2.0%20ustawienia.png" width="125" alt="Ustawienia">
+</p>
 
 ## Instalacja
 
