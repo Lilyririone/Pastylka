@@ -14,5 +14,5 @@ dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/clas
 (cd build && zip -q base.apk classes.dex)
 zipalign -f 4 build/base.apk build/aligned.apk
 [ -f "$KEY" ] || keytool -genkeypair -keystore "$KEY" -storepass "$PASS" -keypass "$PASS" -alias leki -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Leki
-apksigner sign --ks "$KEY" --ks-pass pass:"$PASS" --out ZapasLekow.apk build/aligned.apk
-apksigner verify ZapasLekow.apk
+apksigner sign --ks "$KEY" --ks-pass pass:"$PASS" --out Pastylka.apk build/aligned.apk
+apksigner verify Pastylka.apk

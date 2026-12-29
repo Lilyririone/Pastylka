@@ -531,7 +531,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, "zapas-lekow-" + fmt("yyyy-MM-dd", Store.today()) + ".json"), EXPORT);
+                        .putExtra(Intent.EXTRA_TITLE, "pastylka-" + fmt("yyyy-MM-dd", Store.today()) + ".json"), EXPORT);
             }
         });
         setting("📂 Przywróć z kopii", "Zastępuje obecne leki i historię", new View.OnClickListener() {
@@ -540,7 +540,7 @@ public class MainActivity extends Activity {
                         .setType("*/*"), IMPORT);
             }
         });
-        label(content, "Wersja 1.2.0", 13, p.muted, false).setPadding(0, dp(14), 0, 0);
+        label(content, "Pastylka 1.2.1", 13, p.muted, false).setPadding(0, dp(14), 0, 0);
     }
 
     @Override
