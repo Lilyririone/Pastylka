@@ -90,7 +90,20 @@ public class MainActivity extends Activity {
         loaded = data;
         loadedDay = Store.today();
         Alerts.schedule(this);
+        Alerts.onChange = new Runnable() {
+            public void run() {
+                book = Store.load(MainActivity.this);
+                loaded = Store.prefs(MainActivity.this).getString("v2", "");
+                refresh();
+            }
+        };
         refresh();
+    }
+
+    @Override
+    protected void onPause() {
+        Alerts.onChange = null;
+        super.onPause();
     }
 
     private void loadFont(int f) {
