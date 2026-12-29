@@ -14,7 +14,7 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 
 ## Screeny
 
-<img src="screenshots/jasny.png" width="300"> <img src="screenshots/ciemny.png" width="300">
+<img src="screenshots/v1.1.0 light.png" width="300"> <img src="screenshots/v1.1.0 dark.png" width="300">
 
 ## Instalacja
 
