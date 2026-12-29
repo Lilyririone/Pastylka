@@ -20,6 +20,10 @@ Prosta apka na Androida, która liczy, na ile starczą Ci leki, i przypomina, za
 
 Pobierz `ZapasLekow.apk` z zakładki **Releases** i otwórz na telefonie (Android 8 lub nowszy).
 
+## Twórcy
+
+Lilyririone & Claude
+
 ## Uwaga
 
 Apka tylko liczy zapas. Nie zastępuje zaleceń lekarza ani farmaceuty.
