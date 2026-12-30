@@ -31,6 +31,10 @@ public class MainActivity extends Activity {
     private LinearLayout content, nav;
     private ScrollView scroll;
     private int tab = 0, medTab = 0, monthShift = 0;
+    private LinearLayout undoBar;
+    private final Runnable hideUndo = new Runnable() {
+        public void run() { undoBar.setVisibility(View.GONE); }
+    };
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -61,6 +65,12 @@ public class MainActivity extends Activity {
         content = column(18);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        undoBar = new LinearLayout(this);
+        undoBar.setGravity(Gravity.CENTER_VERTICAL);
+        undoBar.setPadding(dp(18), dp(6), dp(12), dp(6));
+        undoBar.setBackgroundColor(p.tonal);
+        undoBar.setVisibility(View.GONE);
+        root.addView(undoBar);
         nav = new LinearLayout(this);
         nav.setBackgroundColor(p.card);
         nav.setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -217,7 +227,36 @@ public class MainActivity extends Activity {
         Store.save(this, book);
         loaded = Store.prefs(this).getString("v2", "");
         Alerts.schedule(this);
+        Alerts.tidy(this, book);
         refresh();
+    }
+
+    /** Zmienia status dawek i przez kilka sekund pozwala to cofnąć. */
+    private void mark(final long day, List<Book.Entry> entries, int status) {
+        final LinkedHashMap<String, Integer> before = new LinkedHashMap<String, Integer>();
+        for (Book.Entry e : entries) {
+            before.put(Book.key(e.med, e.slot), e.status);
+            book.setStatus(day, e, status, Store.today());
+        }
+        changed();
+        String what = status == Book.TAKEN ? "Wzięte: " : status == Book.SKIPPED ? "Pominięte: " : "Odznaczone: ";
+        undoBar.removeAllViews();
+        label(undoBar, what + (entries.size() == 1 ? entries.get(0).name : entries.size() + " leki/leków"), 14, p.text, false)
+                .setLayoutParams(params(0, -2, 1, 0, 0));
+        chip(undoBar, "↩ Cofnij", p.onAccent, p.accent, params(-2, -2, 0, 8, 0), new View.OnClickListener() {
+            public void onClick(View v) {
+                // wpisy szukane na nowo, bo dane mogły się w międzyczasie przeładować
+                for (Book.Entry e : book.day(day, Store.today())) {
+                    Integer old = before.get(Book.key(e.med, e.slot));
+                    if (old != null) book.setStatus(day, e, old, Store.today());
+                }
+                undoBar.setVisibility(View.GONE);
+                changed();
+            }
+        });
+        undoBar.setVisibility(View.VISIBLE);
+        undoBar.removeCallbacks(hideUndo);
+        undoBar.postDelayed(hideUndo, 6000);
     }
 
     // ---------- ekrany ----------
@@ -262,6 +301,12 @@ public class MainActivity extends Activity {
                 column = column(0);
                 line.addView(column, params(0, -2, 1, 0, 0));
                 last = e.minute;
+                final ArrayList<Book.Entry> waiting = new ArrayList<Book.Entry>();
+                for (Book.Entry other : list) if (other.minute == e.minute && other.status == Book.PENDING) waiting.add(other);
+                if (waiting.size() > 1) chip(column, "✅ Weź wszystkie (" + waiting.size() + ")", p.onAccent, p.accent,
+                        params(-1, -2, 0, 0, 0), new View.OnClickListener() {
+                    public void onClick(View v) { mark(today, waiting, Book.TAKEN); }
+                });
             }
             LinearLayout outer = new LinearLayout(this);
             outer.setBackground(shape(p.card, 18));
@@ -293,8 +338,7 @@ public class MainActivity extends Activity {
         boolean on = e.status == status;
         chip(row, text, on ? p.card : p.text, on ? color : p.tonal, params(0, -2, 1, left, 0), new View.OnClickListener() {
             public void onClick(View v) {
-                book.setStatus(day, e, e.status == status ? Book.PENDING : status, Store.today());
-                changed();
+                mark(day, Collections.singletonList(e), e.status == status ? Book.PENDING : status);
             }
         });
     }
@@ -509,10 +553,18 @@ public class MainActivity extends Activity {
         }));
     }
 
-    private void setting(String title, String value, View.OnClickListener l) {
+    private void setting(int icon, String title, String value, View.OnClickListener l) {
         LinearLayout c = card(content, 10);
-        label(c, title, 17, p.text, true);
-        label(c, value, 14, p.muted, false);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView image = new ImageView(this);
+        image.setImageResource(icon);
+        image.setColorFilter(p.accent);
+        c.addView(image, params(dp(24), dp(24), 0, 0, 0));
+        LinearLayout text = column(0);
+        c.addView(text, params(0, -2, 1, 14, 0));
+        label(text, title, 17, p.text, true);
+        label(text, value, 14, p.muted, false);
         c.setOnClickListener(l);
     }
 
@@ -520,16 +572,16 @@ public class MainActivity extends Activity {
         final int palette = Store.prefs(this).getInt("palette", 0), mode = Store.prefs(this).getInt("theme", 0),
                 f = Store.prefs(this).getInt("font", 0),
                 hour = Store.prefs(this).getInt("hour", 10), minute = Store.prefs(this).getInt("minute", 0);
-        setting("🎨 Motyw", Palette.NAMES[palette], new View.OnClickListener() {
+        setting(R.drawable.set_theme, "Motyw", Palette.NAMES[palette], new View.OnClickListener() {
             public void onClick(View v) { choose("Motyw", Palette.NAMES, "palette", palette); }
         });
-        if (palette != 5) setting("🌗 Jasny / ciemny", MODES[mode], new View.OnClickListener() {
+        if (palette != 5) setting(R.drawable.set_mode, "Jasny / ciemny", MODES[mode], new View.OnClickListener() {
             public void onClick(View v) { choose("Jasny / ciemny", MODES, "theme", mode); }
         });
-        setting("🔤 Czcionka", FONTS[f], new View.OnClickListener() {
+        setting(R.drawable.set_font, "Czcionka", FONTS[f], new View.OnClickListener() {
             public void onClick(View v) { choose("Czcionka", FONTS, "font", f); }
         });
-        setting("🔔 Alert o kończącym się zapasie", time(hour * 60 + minute), new View.OnClickListener() {
+        setting(R.drawable.set_bell, "Alert o kończącym się zapasie", time(hour * 60 + minute), new View.OnClickListener() {
             public void onClick(View v) {
                 new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
                     public void onTimeSet(TimePicker t, int h, int m) {
@@ -540,20 +592,89 @@ public class MainActivity extends Activity {
                 }, hour, minute, true).show();
             }
         });
-        setting("💾 Zapisz kopię", "Leki i historia do pliku", new View.OnClickListener() {
+        setting(R.drawable.set_repeat, "Ponawianie przypomnień", repeatSummary(), new View.OnClickListener() {
+            public void onClick(View v) { repeats(); }
+        });
+        setting(R.drawable.set_test, "Test powiadomienia", "Wyślij próbne teraz", new View.OnClickListener() {
+            public void onClick(View v) {
+                if (Alerts.test(MainActivity.this)) return;
+                toast("Powiadomienia są wyłączone. Włącz je dla Pastylki.");
+                startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS")
+                        .putExtra("android.provider.extra.APP_PACKAGE", getPackageName()));
+            }
+        });
+        setting(R.drawable.set_save, "Zapisz kopię", "Leki i historia do pliku", new View.OnClickListener() {
             public void onClick(View v) {
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE, "pastylka-" + fmt("yyyy-MM-dd", Store.today()) + ".json"), EXPORT);
             }
         });
-        setting("📂 Przywróć z kopii", "Zastępuje obecne leki i historię", new View.OnClickListener() {
+        setting(R.drawable.set_restore, "Przywróć z kopii", "Zastępuje obecne leki i historię", new View.OnClickListener() {
             public void onClick(View v) {
                 startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("*/*"), IMPORT);
             }
         });
-        label(content, "Pastylka 1.2.1", 13, p.muted, false).setPadding(0, dp(14), 0, 0);
+        String version = "";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { throw new IllegalStateException(e); }
+        label(content, "Pastylka " + version, 13, p.muted, false).setPadding(0, dp(14), 0, 0);
+    }
+
+    private String repeatSummary() {
+        SharedPreferences s = Store.prefs(this);
+        if (!s.getBoolean("repeat", true)) return "Wyłączone";
+        String text = "Ile razy: " + s.getInt("repeatCount", 2) + ", po " + s.getInt("repeatFirst", 15)
+                + " min, potem co " + s.getInt("repeatEvery", 15) + " min";
+        if (s.getBoolean("quiet", true))
+            text += "\nCisza nocna " + time(s.getInt("quietFrom", 0)) + "–" + time(s.getInt("quietTo", 7 * 60));
+        return text;
+    }
+
+    private TextView clock(LinearLayout parent, final String prefix, final int[] value) {
+        final TextView[] t = new TextView[1];
+        t[0] = chip(parent, prefix + time(value[0]), p.text, p.tonal, params(-1, -2, 0, 0, 6), new View.OnClickListener() {
+            public void onClick(View v) {
+                new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
+                    public void onTimeSet(TimePicker picker, int h, int m) {
+                        value[0] = h * 60 + m;
+                        t[0].setText(prefix + time(value[0]));
+                    }
+                }, value[0] / 60, value[0] % 60, true).show();
+            }
+        });
+        return t[0];
+    }
+
+    private void repeats() {
+        final SharedPreferences s = Store.prefs(this);
+        LinearLayout l = column(20);
+        final CheckBox on = new CheckBox(this);
+        on.setText("Przypominaj ponownie, gdy nie oznaczę dawki");
+        on.setChecked(s.getBoolean("repeat", true));
+        l.addView(on);
+        final EditText count = field(l, "Ile razy ponowić (1–20)", String.valueOf(s.getInt("repeatCount", 2)), true);
+        final EditText first = field(l, "Pierwsze po ilu minutach", String.valueOf(s.getInt("repeatFirst", 15)), true);
+        final EditText every = field(l, "Kolejne co ile minut", String.valueOf(s.getInt("repeatEvery", 15)), true);
+        label(l, "Przy odstępach poniżej 10 min uśpiony telefon może opóźniać przypomnienia.", 13, p.muted, false);
+        final CheckBox quiet = new CheckBox(this);
+        quiet.setText("Cisza nocna dla ponowień");
+        quiet.setChecked(s.getBoolean("quiet", true));
+        l.addView(quiet);
+        final int[] from = {s.getInt("quietFrom", 0)}, to = {s.getInt("quietTo", 7 * 60)};
+        clock(l, "Od ", from);
+        clock(l, "Do ", to);
+        font(l);
+        form("Ponawianie przypomnień", l, new Action() {
+            public void run() {
+                int n = whole(count), a = whole(first), b = whole(every);
+                require(n >= 1 && n <= 20 && a >= 1 && a <= 720 && b >= 1 && b <= 720);
+                s.edit().putBoolean("repeat", on.isChecked()).putInt("repeatCount", n).putInt("repeatFirst", a)
+                        .putInt("repeatEvery", b).putBoolean("quiet", quiet.isChecked())
+                        .putInt("quietFrom", from[0]).putInt("quietTo", to[0]).apply();
+            }
+        });
     }
 
     @Override

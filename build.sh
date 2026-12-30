@@ -6,7 +6,7 @@ JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 KEY=${KEYSTORE:-leki.keystore}
 PASS=${KEYPASS:-android}
 rm -rf build && mkdir -p build/gen build/classes build/test
-javac -encoding utf-8 -d build/test src/pl/leki/zapas/Med.java src/pl/leki/zapas/Book.java test/CalcTest.java
+javac -encoding utf-8 -d build/test src/pl/leki/zapas/Med.java src/pl/leki/zapas/Book.java src/pl/leki/zapas/Repeats.java test/CalcTest.java
 java -cp build/test CalcTest
 aapt package -f -m -M AndroidManifest.xml -S res -A assets -I $JAR -J build/gen -F build/base.apk
 javac -encoding utf-8 -source 8 -target 8 -bootclasspath $JAR -d build/classes src/pl/leki/zapas/*.java build/gen/pl/leki/zapas/R.java

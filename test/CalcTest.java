@@ -28,6 +28,9 @@ public class CalcTest {
         eq(b.runOut(two, 200), 201);
         Med old = b.fromV1("C", 2, 1, 30, 60, 90, 7, 100);  // stare dane sprzed 10 dni
         eq(old.stock, 40);
+        eq(Repeats.delay(0, 2, 30, 10), 30); eq(Repeats.delay(1, 2, 30, 10), 10); eq(Repeats.delay(2, 2, 30, 10), -1);
+        eq(Repeats.quiet(0, 0, 420) ? 1 : 0, 1); eq(Repeats.quiet(420, 0, 420) ? 1 : 0, 0);
+        eq(Repeats.quiet(1400, 1320, 360) ? 1 : 0, 1); eq(Repeats.quiet(720, 1320, 360) ? 1 : 0, 0);
         System.out.println("OK");
     }
 }
